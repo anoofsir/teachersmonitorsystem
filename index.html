@@ -233,7 +233,7 @@ async function startCamera() {
     camScanner = new Html5Qrcode("qr-reader");
 
     await camScanner.start(
-      { facingMode: "environment" },
+      { facingMode: "user" },
       {
         fps: 10,
         qrbox: { width: 220, height: 220 }
