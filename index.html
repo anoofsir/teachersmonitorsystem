@@ -671,6 +671,38 @@ async function startCamera() {
       setDiag("Synced " + state.date);
     }
 
+
+function fetchTeacherMonitorData(successCallback, errorCallback) {
+  var callbackName = "tmCallback_" + Date.now();
+  var script = document.createElement("script");
+
+  window[callbackName] = function(data) {
+    delete window[callbackName];
+    script.remove();
+    successCallback(data);
+  };
+
+  script.onerror = function() {
+    delete window[callbackName];
+    script.remove();
+    if (errorCallback) {
+      errorCallback("Unable to connect to Google Sheets.");
+    }
+  };
+
+  var params = new URLSearchParams({
+    api: "1",
+    action: "getAppData",
+    defaultClasses: JSON.stringify(DEFAULT_CLASSES),
+    callback: callbackName
+  });
+
+  script.src = API_URL + "?" + params.toString();
+  document.body.appendChild(script);
+}
+
+
+    
     function loadData() {
       if (navigator.onLine && offlineQueue.length && typeof google !== "undefined" && google.script && google.script.run) {
         var copy = offlineQueue.splice(0, offlineQueue.length);
