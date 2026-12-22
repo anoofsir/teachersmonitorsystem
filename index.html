@@ -1,1 +1,755 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>Class Supervision System</title>
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+  <style>
+    body { margin: 0; font-family: Arial, sans-serif; background: #f6f4ef; color: #18181b; }
+    .app { max-width: 720px; margin: 0 auto; padding: 14px; }
+    .navbar { display: flex; gap: 6px; background: #fff; padding: 6px; border-radius: 12px; border: 1px solid #e5e0d8; position: sticky; top: 8px; z-index: 20; }
+    .navbar button { flex: 1; border: 0; background: transparent; padding: 12px 6px; border-radius: 8px; font-weight: 700; color: #6b7280; cursor: pointer; }
+    .navbar button.active { background: #7f1d24; color: #fff; }
+    .diag { font-size: 12px; color: #6b7280; margin: 8px 2px; word-break: break-word; }
+    .view { display: none; margin-top: 8px; }
+    .view.active { display: block; }
+    .card { background: #fff; border: 1px solid #e5e0d8; border-radius: 12px; padding: 14px; margin-bottom: 10px; }
+    .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 8px; }
+    input, select, textarea { width: 100%; padding: 10px; border: 1px solid #d6d0c4; border-radius: 8px; font-size: 14px; box-sizing: border-box; margin-bottom: 8px; }
+    .btn { background: #7f1d24; color: #fff; border: 0; border-radius: 8px; padding: 10px 14px; font-weight: 700; cursor: pointer; }
+    .btn.sec { background: #e7e2d8; color: #18181b; }
+    .item { background: #fff; border: 1px solid #e5e0d8; border-radius: 10px; padding: 12px; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; }
+    .badge { padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; color: #fff; background: #b91c1c; }
+    .badge.PRESENT { background: #15803d; }
+    .badge.ABSENT { background: #b91c1c; }
+    .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    @media (max-width: 520px) { .grid { grid-template-columns: repeat(2, 1fr); } }
+    .tile { border: 0; border-radius: 10px; padding: 12px 8px; color: #fff; font-weight: 700; cursor: pointer; text-align: center; background: #b91c1c; }
+    .tile.occ { background: #15803d; }
+    .tile small { display: block; font-weight: 500; font-size: 11px; margin-top: 3px; }
+    .qr-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    .qr-card { border: 1px solid #e5e0d8; border-radius: 10px; padding: 10px; text-align: center; background: #fff; }
+    .banner { display: none; padding: 12px; border-radius: 10px; background: #dcfce7; color: #14532d; font-weight: 700; margin-top: 8px; }
+    .banner.out { background: #fef3c7; color: #78350f; }
+    .note { font-size: 12px; color: #6b7280; margin-bottom: 8px; }
+    #qr-reader { width: 100%; min-height: 220px; background: #111; border-radius: 10px; overflow: hidden; margin-bottom: 8px; display: none; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="navbar" id="navbar">
+      <button type="button" id="nav-teachers" class="active" data-view="teachers">Teachers</button>
+      <button type="button" id="nav-qrscan" data-view="qrscan">QR Scan</button>
+      <button type="button" id="nav-classrooms" data-view="classrooms">Classrooms</button>
+      <button type="button" id="nav-monitor" data-view="monitor">Monitor</button>
+    </div>
+    <div class="diag" id="diag">Ready</div>
 
+    <!-- Teachers -->
+    <div class="view active" id="view-teachers" style="display:block;">
+      <div class="card">
+        <div class="row" style="justify-content:space-between;">
+          <div>
+            <h3 style="margin:0;">Teachers</h3>
+            <div id="teacherMeta" class="note" style="margin:0;">Present / Absent status from Daily_Attendance</div>
+          </div>
+          <div class="row" style="margin:0;">
+            <label class="btn" style="cursor:pointer;margin:0;">
+              Bulk Upload Excel
+              <input type="file" id="excelInput" accept=".xlsx,.xls,.csv" style="display:none;">
+            </label>
+            <button type="button" class="btn sec" id="btnRefresh1">Refresh</button>
+          </div>
+        </div>
+        <div class="note">Excel columns: <b>Teacher Name</b>, <b>Status</b> (Present/Absent), optional <b>Date</b> (YYYY-MM-DD).</div>
+        <input type="text" id="teacherSearch" placeholder="Search teacher, subject, or grade">
+        <div id="uploadStatus" style="font-size:12px;color:#15803d;font-weight:700;"></div>
+      </div>
+      <div id="teachersList"></div>
+    </div>
+
+    <!-- QR Scan -->
+    <div class="view" id="view-qrscan" style="display:none;">
+      <div class="card">
+        <h3 style="margin:0 0 8px;">Classroom QR Scan (IN / OUT)</h3>
+        <div class="note">Live camera may be blocked inside the Google Apps Script iframe (<code>NotAllowedError</code>). If it fails, use <b>Scan QR Photo</b> or quick-pick / manual code entry.</div>
+        <select id="scanTeacher"></select>
+        <input type="text" id="scanSubject" placeholder="Subject">
+        <div class="row">
+          <button type="button" class="btn" id="btnCamScan">QR Camera Scan</button>
+          <button type="button" class="btn sec" id="btnCamStop">Stop Camera</button>
+          <label class="btn sec" style="cursor:pointer;margin:0;">
+            Scan QR Photo
+            <input type="file" id="qrPhoto" accept="image/*" capture="environment" style="display:none;">
+          </label>
+        </div>
+        <div id="qr-reader"></div>
+        <div class="row">
+          <select id="quickClassSelect" style="flex:1;margin:0;">
+            <option value="">Quick pick classroom...</option>
+          </select>
+        </div>
+        <input type="text" id="scanCode" placeholder="Manual code (e.g. CLASS:6A or 6A)">
+        <button type="button" class="btn" id="btnSubmitScan">Submit Code (IN / OUT)</button>
+        <div id="offlineQueueInfo" class="note" style="margin-top:8px;"></div>
+        <div class="banner" id="banner"></div>
+      </div>
+    </div>
+
+    <!-- Classrooms -->
+    <div class="view" id="view-classrooms" style="display:none;">
+      <div class="card">
+        <div class="row" style="justify-content:space-between;">
+          <h3 style="margin:0;">Classrooms</h3>
+          <div class="row" style="margin:0;">
+            <select id="classroomFilter" style="width:auto;margin:0;">
+              <option value="ALL">All (Occupied / Vacant)</option>
+              <option value="OCCUPIED">Occupied Only</option>
+              <option value="VACANT">Vacant Only</option>
+            </select>
+            <button type="button" class="btn sec" id="btnPrint">Print QR Sheet</button>
+          </div>
+        </div>
+      </div>
+      <div id="classroomsList"></div>
+      <div class="card">
+        <h4 style="margin:0 0 8px;">QR Codes</h4>
+        <div class="qr-grid" id="qrGrid"></div>
+      </div>
+    </div>
+
+    <!-- Monitor -->
+    <div class="view" id="view-monitor" style="display:none;">
+      <div class="card">
+        <div class="row" style="justify-content:space-between;">
+          <div>
+            <h3 style="margin:0;">Monitor</h3>
+            <div id="monitorMeta" class="note" style="margin:0;">Live status</div>
+          </div>
+          <div class="row" style="margin:0;">
+            <select id="monitorFilter" style="width:auto;margin:0;">
+              <option value="ALL">All</option>
+              <option value="OCCUPIED">Occupied</option>
+              <option value="VACANT">Vacant</option>
+            </select>
+            <button type="button" class="btn sec" id="btnRefresh2">Refresh</button>
+          </div>
+        </div>
+      </div>
+      <div class="grid" id="monitorGrid"></div>
+      <div class="card">
+        <h4 id="detailTitle" style="margin:0 0 6px;">Select a classroom</h4>
+        <div id="detailBody" style="font-size:13px;color:#6b7280;">Shows status, teacher, and IN entry time.</div>
+      </div>
+      <div class="card">
+        <h4 style="margin:0 0 6px;">Summary of the Day</h4>
+        <textarea id="summaryBox" rows="6" readonly></textarea>
+        <div class="row">
+          <button type="button" class="btn sec" id="btnCopy">Copy Summary</button>
+          <button type="button" class="btn" id="btnSaveLog">Save Day Summary</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function setDiag(msg) {
+      var el = document.getElementById("diag");
+      if (el) el.textContent = msg;
+    }
+
+    window.onerror = function(msg, src, line) {
+      setDiag("JS Error: " + msg + " (line " + line + ")");
+    };
+
+    var DEFAULT_CLASSES = [
+      "6A","6B","6C","6D","6E","6F","7A","7B","7C","7D","7E","7F",
+      "8A","8B","8C","8D","8E","9A","9B","9C","9D","9E",
+      "10A","10B","10C","10D","10E","10F","10G",
+      "11A","11B","11C","11D","11E","11F","11G",
+      "12 Com T","12 Com E","13 Com T","13 Com E",
+      "12 Maths (T)","12 Maths (E)","13 Maths (T)","13 Maths (E)",
+      "12 Bio (T)","12 Bio (E)","13 Bio (T)","13 Bio (E)",
+      "12 Arts (T)","12 Arts (E)","13 Arts (T)","13 Arts (E)",
+      "12 B-Tech","12 E-Tech","13 B-Tech","13 E-Tech"
+    ];
+
+    var VIEWS = ["teachers", "qrscan", "classrooms", "monitor"];
+    var state = { date: "", classrooms: DEFAULT_CLASSES, teachers: [], rooms: {}, dayStats: { totalCheckIns: 0, totalCheckOuts: 0 } };
+    var offlineQueue = [];
+    var selectedRoom = null;
+    var camScanner = null;
+
+    function esc(s) {
+      return String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+
+async function stopCamera() {
+  var reader = document.getElementById("qr-reader");
+
+  if (camScanner) {
+    try {
+      await camScanner.stop();
+      camScanner.clear();
+    } catch (err) {
+      console.log("Camera stop:", err);
+    }
+
+    camScanner = null;
+  }
+
+  if (reader) {
+    reader.style.display = "none";
+  }
+}
+
+async function startCamera() {
+  var reader = document.getElementById("qr-reader");
+
+  if (!window.isSecureContext) {
+    showBanner("Camera requires a secure HTTPS connection.", true);
+    return;
+  }
+
+  if (!navigator.mediaDevices ||
+      !navigator.mediaDevices.getUserMedia) {
+    showBanner("Camera API is unavailable in this browser.", true);
+    return;
+  }
+
+  if (typeof Html5Qrcode === "undefined") {
+    showBanner("QR scanning library failed to load.", true);
+    return;
+  }
+
+  await stopCamera();
+
+  reader.style.display = "block";
+  showBanner("Requesting camera permission...", false);
+
+  try {
+    camScanner = new Html5Qrcode("qr-reader");
+
+    await camScanner.start(
+      { facingMode: "environment" },
+      {
+        fps: 10,
+        qrbox: { width: 220, height: 220 }
+      },
+      function(decodedText) {
+        document.getElementById("scanCode").value = decodedText;
+        stopCamera().then(function() {
+          submitScan();
+        });
+      },
+      function() {}
+    );
+
+    showBanner("Camera started. Point it at a classroom QR code.", false);
+
+  } catch (err) {
+    console.error("Camera error:", err);
+
+    await stopCamera();
+
+    showBanner(
+      "Camera error: " + (err.message || err),
+      true
+    );
+  }
+}
+
+
+async function stopCamera() {
+  var reader = document.getElementById("qr-reader");
+
+  if (camScanner) {
+    try {
+      await camScanner.stop();
+      camScanner.clear();
+    } catch (err) {
+      console.log("Camera stop:", err);
+    }
+
+    camScanner = null;
+  }
+
+  if (reader) {
+    reader.style.display = "none";
+  }
+}
+
+async function startCamera() {
+  var reader = document.getElementById("qr-reader");
+
+  if (!window.isSecureContext) {
+    showBanner("Camera requires a secure HTTPS connection.", true);
+    return;
+  }
+
+  if (!navigator.mediaDevices ||
+      !navigator.mediaDevices.getUserMedia) {
+    showBanner("Camera API is unavailable in this browser.", true);
+    return;
+  }
+
+  if (typeof Html5Qrcode === "undefined") {
+    showBanner("QR scanning library failed to load.", true);
+    return;
+  }
+
+  await stopCamera();
+
+  reader.style.display = "block";
+  showBanner("Requesting camera permission...", false);
+
+  try {
+    camScanner = new Html5Qrcode("qr-reader");
+
+    await camScanner.start(
+      { facingMode: "environment" },
+      {
+        fps: 10,
+        qrbox: { width: 220, height: 220 }
+      },
+      function(decodedText) {
+        document.getElementById("scanCode").value = decodedText;
+        stopCamera().then(function() {
+          submitScan();
+        });
+      },
+      function() {}
+    );
+
+    showBanner("Camera started. Point it at a classroom QR code.", false);
+
+  } catch (err) {
+    console.error("Camera error:", err);
+
+    await stopCamera();
+
+    showBanner(
+      "Camera error: " + (err.message || err),
+      true
+    );
+  }
+}
+
+
+    function switchView(view) {
+      if (view !== "qrscan") stopCamera();
+      for (var i = 0; i < VIEWS.length; i++) {
+        var v = VIEWS[i];
+        var sec = document.getElementById("view-" + v);
+        var btn = document.getElementById("nav-" + v);
+        var active = (v === view);
+        if (sec) {
+          sec.style.display = active ? "block" : "none";
+          if (active) sec.classList.add("active"); else sec.classList.remove("active");
+        }
+        if (btn) {
+          if (active) btn.classList.add("active"); else btn.classList.remove("active");
+        }
+      }
+      setDiag("Tab: " + view);
+      if (view === "monitor") loadData();
+    }
+
+    function fmtTime(occ) {
+      if (!occ) return "";
+      if (occ.inTime) return occ.inTime;
+      if (!occ.since) return "";
+      return new Date(occ.since).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+    }
+
+    function renderTeachers() {
+      var q = (document.getElementById("teacherSearch").value || "").toLowerCase();
+      var box = document.getElementById("teachersList");
+      var html = "";
+      for (var i = 0; i < state.teachers.length; i++) {
+        var t = state.teachers[i];
+        var hay = (t.name + " " + (t.subjects || "") + " " + (t.classes || "")).toLowerCase();
+        if (q && hay.indexOf(q) === -1) continue;
+        var st = (t.attendance || "ABSENT").toUpperCase();
+        if (st !== "PRESENT") st = "ABSENT";
+        html += '<div class="item"><div><b>' + esc(t.name) + '</b><div style="font-size:12px;color:#6b7280;">Subjects: ' + esc(t.subjects || "-") + ' | Classes: ' + esc(t.classes || "-") + '</div></div><span class="badge ' + esc(st) + '">' + esc(st) + '</span></div>';
+      }
+      box.innerHTML = html || '<div class="card" style="color:#6b7280;">No teachers in sheet.</div>';
+    }
+
+    function handleExcelUpload(file) {
+      if (!file) return;
+      if (typeof XLSX === "undefined") {
+        document.getElementById("uploadStatus").textContent = "Excel parser library failed to load.";
+        return;
+      }
+      var reader = new FileReader();
+      reader.onload = function(e) {
+        try {
+          var data = new Uint8Array(e.target.result);
+          var wb = XLSX.read(data, { type: "array" });
+          var sheet = wb.Sheets[wb.SheetNames[0]];
+          var rows = XLSX.utils.sheet_to_json(sheet, { defval: "" });
+          var entries = [];
+          var sheetDate = state.date || new Date().toISOString().slice(0, 10);
+
+          for (var i = 0; i < rows.length; i++) {
+            var r = rows[i];
+            var teacher = r["Teacher Name"] || r["Teacher"] || r["Name"] || r["teacher"] || "";
+            var status = r["Status"] || r["Attendance"] || r["status"] || "";
+            var rowDate = r["Date"] || r["date"] || "";
+            if (String(teacher).trim()) {
+              if (String(rowDate).trim()) sheetDate = String(rowDate).trim().slice(0, 10);
+              entries.push({ teacher: String(teacher).trim(), status: String(status).trim() });
+            }
+          }
+
+          if (!entries.length) {
+            document.getElementById("uploadStatus").textContent = "No Teacher Name rows found.";
+            return;
+          }
+
+          if (typeof google === "undefined" || !google.script || !google.script.run) {
+            document.getElementById("uploadStatus").textContent = "Preview mode: parsed " + entries.length + " rows.";
+            return;
+          }
+
+          document.getElementById("uploadStatus").textContent = "Uploading " + entries.length + " rows...";
+          google.script.run
+            .withFailureHandler(function(err) {
+              document.getElementById("uploadStatus").textContent = "Upload error: " + (err && err.message ? err.message : err);
+            })
+            .withSuccessHandler(function(res) {
+              document.getElementById("uploadStatus").textContent = res.message || "Uploaded.";
+              if (res.teachers) state.teachers = res.teachers;
+              renderTeachers();
+              populateTeachersSelect();
+              renderMonitor();
+            })
+            .bulkUploadAttendance({ date: sheetDate, entries: entries });
+        } catch (err) {
+          document.getElementById("uploadStatus").textContent = "Could not read Excel file: " + err.message;
+        }
+      };
+      reader.readAsArrayBuffer(file);
+    }
+
+    function populateTeachersSelect() {
+      var sel = document.getElementById("scanTeacher");
+      var prev = sel.value;
+      var html = "";
+      for (var i = 0; i < state.teachers.length; i++) {
+        var t = state.teachers[i];
+        html += '<option value="' + esc(t.name) + '" data-sub="' + esc(t.subjects || "") + '">' + esc(t.name) + '</option>';
+      }
+      sel.innerHTML = html || '<option value="">No teachers in sheet</option>';
+      if (prev) sel.value = prev;
+      syncSubject();
+    }
+
+    function populateQuickClasses() {
+      var sel = document.getElementById("quickClassSelect");
+      var prev = sel.value;
+      var html = '<option value="">Quick pick classroom...</option>';
+      for (var i = 0; i < state.classrooms.length; i++) {
+        var cls = state.classrooms[i];
+        html += '<option value="CLASS:' + esc(cls) + '">' + esc(cls) + '</option>';
+      }
+      sel.innerHTML = html;
+      if (prev) sel.value = prev;
+    }
+
+    function syncSubject() {
+      var sel = document.getElementById("scanTeacher");
+      var opt = sel.options[sel.selectedIndex];
+      document.getElementById("scanSubject").value = opt ? (opt.getAttribute("data-sub") || "").split(",")[0].trim() : "";
+    }
+
+    function renderClassrooms() {
+      var filter = document.getElementById("classroomFilter").value;
+      var list = document.getElementById("classroomsList");
+      var qrGrid = document.getElementById("qrGrid");
+      var lHtml = "";
+      var qHtml = "";
+
+      for (var i = 0; i < state.classrooms.length; i++) {
+        var cls = state.classrooms[i];
+        var r = state.rooms[cls] || { status: "VACANT", occupants: [] };
+        var isOcc = r.status === "OCCUPIED";
+        if (filter === "OCCUPIED" && !isOcc) continue;
+        if (filter === "VACANT" && isOcc) continue;
+
+        var info = isOcc ? (r.occupants[0].teacher + " · IN " + fmtTime(r.occupants[0])) : "Vacant";
+        lHtml += '<div class="item"><div><b>' + esc(cls) + '</b><div style="font-size:12px;color:#6b7280;">' + esc(info) + '</div></div><span class="badge ' + (isOcc ? "PRESENT" : "ABSENT") + '">' + esc(r.status) + '</span></div>';
+        qHtml += '<div class="qr-card"><b>' + esc(cls) + '</b><div><img width="110" height="110" src="https://api.qrserver.com/v1/create-qr-code/?size=120x120&data=' + encodeURIComponent("CLASS:" + cls) + '"></div><small>CLASS:' + esc(cls) + '</small></div>';
+      }
+
+      list.innerHTML = lHtml || '<div class="card" style="color:#6b7280;">No classrooms match this filter.</div>';
+      qrGrid.innerHTML = qHtml;
+    }
+
+    function inspectRoom(cls) {
+      selectedRoom = cls;
+      var r = state.rooms[cls] || { status: "VACANT", occupants: [], history: [] };
+      document.getElementById("detailTitle").textContent = (/^\d/.test(cls) ? "Grade " + cls : cls) + " - " + r.status;
+      var occText = "Vacant";
+      if (r.occupants && r.occupants.length) {
+        var parts = [];
+        for (var i = 0; i < r.occupants.length; i++) {
+          var o = r.occupants[i];
+          parts.push(esc(o.teacher) + " (" + esc(o.subject || "-") + ") - IN: " + esc(fmtTime(o)));
+        }
+        occText = parts.join("<br>");
+      }
+      document.getElementById("detailBody").innerHTML = occText;
+    }
+
+    function renderMonitor() {
+      var filter = document.getElementById("monitorFilter").value;
+      var grid = document.getElementById("monitorGrid");
+      grid.innerHTML = "";
+      var occCount = 0;
+
+      for (var i = 0; i < state.classrooms.length; i++) {
+        (function(cls) {
+          var r = state.rooms[cls] || { status: "VACANT", occupants: [] };
+          var isOcc = r.status === "OCCUPIED";
+          if (isOcc) occCount++;
+          if (filter !== "ALL" && r.status !== filter) return;
+
+          var btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "tile" + (isOcc ? " occ" : "");
+          var who = isOcc ? r.occupants[0].teacher : "Vacant";
+          var tLabel = isOcc ? ("IN " + fmtTime(r.occupants[0])) : "Empty";
+          btn.innerHTML = esc(cls) + "<small>" + esc(who) + "</small><small>" + esc(tLabel) + "</small>";
+          btn.addEventListener("click", function() { inspectRoom(cls); });
+          grid.appendChild(btn);
+        })(state.classrooms[i]);
+      }
+
+      var vacCount = state.classrooms.length - occCount;
+      var pT = 0, aT = 0;
+      for (var j = 0; j < state.teachers.length; j++) {
+        if (state.teachers[j].attendance === "PRESENT") pT++;
+        else aT++;
+      }
+
+      document.getElementById("monitorMeta").textContent = (state.date || "") + " | " + occCount + " Occupied / " + vacCount + " Vacant";
+      document.getElementById("summaryBox").value =
+        "Date: " + (state.date || "") + "\n" +
+        "Teachers (Daily Sheet): " + pT + " Present | " + aT + " Absent\n" +
+        "Classrooms: " + occCount + " Occupied | " + vacCount + " Vacant\n" +
+        "QR Scans: " + (state.dayStats.totalCheckIns || 0) + " IN / " + (state.dayStats.totalCheckOuts || 0) + " OUT";
+    }
+
+    function showBanner(msg, isOut) {
+      var b = document.getElementById("banner");
+      b.className = "banner" + (isOut ? " out" : "");
+      b.textContent = msg;
+      b.style.display = "block";
+    }
+
+    function updateQueueLabel() {
+      var el = document.getElementById("offlineQueueInfo");
+      if (el) {
+        el.textContent = offlineQueue.length ? (offlineQueue.length + " offline scan(s) waiting to sync.") : "";
+      }
+    }
+
+    function submitScan() {
+      var raw = (document.getElementById("scanCode").value || "").trim();
+      var cls = raw.toUpperCase().indexOf("CLASS:") === 0 ? raw.slice(6).trim() : raw;
+      var teacher = document.getElementById("scanTeacher").value;
+      var subject = document.getElementById("scanSubject").value.trim();
+      if (!cls || !teacher) {
+        showBanner("Select a teacher and scan or enter a classroom code.", true);
+        return;
+      }
+      var payload = { className: cls, teacher: teacher, subject: subject, date: state.date, clientTs: new Date().toISOString(), defaultClasses: DEFAULT_CLASSES };
+      var label = /^\d/.test(cls) ? "Grade " + cls : cls;
+
+      if (!navigator.onLine || typeof google === "undefined" || !google.script || !google.script.run) {
+        offlineQueue.push(payload);
+        updateQueueLabel();
+        showBanner("Welcome to " + label + " (saved offline)", false);
+        return;
+      }
+      google.script.run
+        .withFailureHandler(function() {
+          offlineQueue.push(payload);
+          updateQueueLabel();
+          showBanner("Saved offline for " + label, true);
+        })
+        .withSuccessHandler(function(res) {
+          showBanner(res.message + (res.subMessage ? " - " + res.subMessage : ""), res.action === "OUT");
+          state.rooms = res.rooms || state.rooms;
+          state.dayStats = res.dayStats || state.dayStats;
+          document.getElementById("scanCode").value = "";
+          document.getElementById("quickClassSelect").value = "";
+          renderMonitor();
+          renderClassrooms();
+          inspectRoom(cls);
+        })
+        .processQRScan(payload);
+    }
+
+    function decodeQrFromSource(source) {
+      var maxDim = 1000;
+      var w = source.width || source.videoWidth || 1;
+      var h = source.height || source.videoHeight || 1;
+      var scale = Math.min(1, maxDim / Math.max(w, h));
+      var canvas = document.createElement("canvas");
+      canvas.width = Math.max(1, Math.round(w * scale));
+      canvas.height = Math.max(1, Math.round(h * scale));
+      var ctx = canvas.getContext("2d");
+      ctx.drawImage(source, 0, 0, canvas.width, canvas.height);
+
+      if (typeof jsQR === "function") {
+        var imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+        var res = jsQR(imgData.data, imgData.width, imgData.height, { inversionAttempts: "attemptBoth" });
+        if (res && res.data) return Promise.resolve(res.data);
+      }
+      if (typeof BarcodeDetector !== "undefined") {
+        return new BarcodeDetector({ formats: ["qr_code"] }).detect(canvas).then(function(codes) {
+          return (codes && codes[0] && codes[0].rawValue) ? codes[0].rawValue : null;
+        }).catch(function() { return null; });
+      }
+      return Promise.resolve(null);
+    }
+
+    function scanPhoto(file) {
+      if (!file) return;
+      showBanner("Reading QR photo...", false);
+
+      var finish = function(rawValue) {
+        if (rawValue) {
+          document.getElementById("scanCode").value = rawValue;
+          submitScan();
+        } else {
+          showBanner("Could not read QR from photo. Pick or enter the code manually (e.g. CLASS:6A).", true);
+        }
+      };
+
+      if (typeof createImageBitmap === "function") {
+        createImageBitmap(file).then(decodeQrFromSource).then(finish).catch(function() { finish(null); });
+        return;
+      }
+
+      var reader = new FileReader();
+      reader.onload = function(e) {
+        var img = new Image();
+        img.onload = function() { decodeQrFromSource(img).then(finish); };
+        img.onerror = function() { finish(null); };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function applyData(d) {
+      if (!d) return;
+      state.date = d.date || "";
+      state.classrooms = (d.classrooms && d.classrooms.length) ? d.classrooms : DEFAULT_CLASSES;
+      state.teachers = d.teachers || [];
+      state.rooms = d.rooms || {};
+      state.dayStats = d.dayStats || { totalCheckIns: 0, totalCheckOuts: 0 };
+      document.getElementById("teacherMeta").textContent = "Date: " + state.date + " | Present / Absent from Daily_Attendance";
+      renderTeachers();
+      populateTeachersSelect();
+      populateQuickClasses();
+      renderClassrooms();
+      renderMonitor();
+      updateQueueLabel();
+      if (selectedRoom) inspectRoom(selectedRoom);
+      setDiag("Synced " + state.date);
+    }
+
+    function loadData() {
+      if (navigator.onLine && offlineQueue.length && typeof google !== "undefined" && google.script && google.script.run) {
+        var copy = offlineQueue.splice(0, offlineQueue.length);
+        updateQueueLabel();
+        for (var i = 0; i < copy.length; i++) {
+          copy[i].notes = "Offline sync";
+          google.script.run.processQRScan(copy[i]);
+        }
+      }
+      if (typeof google !== "undefined" && google.script && google.script.run) {
+        setDiag("Syncing...");
+        google.script.run
+          .withFailureHandler(function(e) { setDiag("Sync error: " + (e && e.message ? e.message : e)); })
+          .withSuccessHandler(applyData)
+          .getAppData(DEFAULT_CLASSES);
+      } else {
+        applyData({ date: "Preview", classrooms: DEFAULT_CLASSES, teachers: [], rooms: {} });
+      }
+    }
+
+    for (var k = 0; k < VIEWS.length; k++) {
+      (function(v) {
+        var el = document.getElementById("nav-" + v);
+        if (el) el.addEventListener("click", function() { switchView(v); });
+      })(VIEWS[k]);
+    }
+
+    document.getElementById("excelInput").addEventListener("change", function(e) {
+      var f = e.target.files && e.target.files[0];
+      handleExcelUpload(f);
+      e.target.value = "";
+    });
+    document.getElementById("teacherSearch").addEventListener("input", renderTeachers);
+    document.getElementById("scanTeacher").addEventListener("change", syncSubject);
+    document.getElementById("btnCamScan").addEventListener("click", startCamera);
+    document.getElementById("btnCamStop").addEventListener("click", stopCamera);
+    document.getElementById("quickClassSelect").addEventListener("change", function(e) {
+      if (e.target.value) document.getElementById("scanCode").value = e.target.value;
+    });
+    document.getElementById("btnSubmitScan").addEventListener("click", submitScan);
+    document.getElementById("qrPhoto").addEventListener("change", function(e) {
+      var f = e.target.files && e.target.files[0];
+      scanPhoto(f);
+      e.target.value = "";
+    });
+    document.getElementById("classroomFilter").addEventListener("change", renderClassrooms);
+    document.getElementById("monitorFilter").addEventListener("change", renderMonitor);
+    document.getElementById("btnRefresh1").addEventListener("click", loadData);
+    document.getElementById("btnRefresh2").addEventListener("click", loadData);
+    document.getElementById("btnPrint").addEventListener("click", function() { window.print(); });
+    document.getElementById("btnCopy").addEventListener("click", function() {
+      var box = document.getElementById("summaryBox");
+      box.select();
+      try { navigator.clipboard.writeText(box.value); } catch (e) { document.execCommand("copy"); }
+      alert("Summary copied.");
+    });
+    document.getElementById("btnSaveLog").addEventListener("click", function() {
+      if (typeof google === "undefined" || !google.script || !google.script.run) return;
+      var occ = 0;
+      for (var i = 0; i < state.classrooms.length; i++) {
+        var r = state.rooms[state.classrooms[i]];
+        if (r && r.status === "OCCUPIED") occ++;
+      }
+      var pT = 0, aT = 0;
+      for (var j = 0; j < state.teachers.length; j++) {
+        if (state.teachers[j].attendance === "PRESENT") pT++;
+        else aT++;
+      }
+      google.script.run
+        .withSuccessHandler(function(res) { alert(res.message); })
+        .saveDaySummary({
+          date: state.date,
+          occupiedCount: occ,
+          vacantCount: state.classrooms.length - occ,
+          presentTeachers: pT,
+          absentTeachers: aT,
+          summary: document.getElementById("summaryBox").value
+        });
+    });
+
+    populateQuickClasses();
+    renderClassrooms();
+    renderMonitor();
+    loadData();
+  </script>
+</body>
+</html>
