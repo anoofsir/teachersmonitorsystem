@@ -582,23 +582,35 @@ async function startCamera() {
         showBanner("Welcome to " + label + " (saved offline)", false);
         return;
       }
-      google.script.run
-        .withFailureHandler(function() {
-          offlineQueue.push(payload);
-          updateQueueLabel();
-          showBanner("Saved offline for " + label, true);
-        })
-        .withSuccessHandler(function(res) {
-          showBanner(res.message + (res.subMessage ? " - " + res.subMessage : ""), res.action === "OUT");
-          state.rooms = res.rooms || state.rooms;
-          state.dayStats = res.dayStats || state.dayStats;
-          document.getElementById("scanCode").value = "";
-          document.getElementById("quickClassSelect").value = "";
-          renderMonitor();
-          renderClassrooms();
-          inspectRoom(cls);
-        })
-        .processQRScan(payload);
+      sendTeacherMonitorScan(
+  payload,
+  function(res) {
+    if (res && res.success === false) {
+      showBanner("Scan error: " + (res.error || "Unknown error"), true);
+      return;
+    }
+
+    showBanner(
+      res.message + (res.subMessage ? " - " + res.subMessage : ""),
+      res.action === "OUT"
+    );
+
+    state.rooms = res.rooms || state.rooms;
+    state.dayStats = res.dayStats || state.dayStats;
+
+    document.getElementById("scanCode").value = "";
+    document.getElementById("quickClassSelect").value = "";
+
+    renderMonitor();
+    renderClassrooms();
+    inspectRoom(cls);
+  },
+  function(error) {
+    offlineQueue.push(payload);
+    updateQueueLabel();
+    showBanner("Saved offline for " + label + ": " + error, true);
+  }
+);
     }
 
     function decodeQrFromSource(source) {
