@@ -576,7 +576,7 @@ async function startCamera() {
       var payload = { className: cls, teacher: teacher, subject: subject, date: state.date, clientTs: new Date().toISOString(), defaultClasses: DEFAULT_CLASSES };
       var label = /^\d/.test(cls) ? "Grade " + cls : cls;
 
-      if (!navigator.onLine || typeof google === "undefined" || !google.script || !google.script.run) {
+      if (!navigator.onLine) {
         offlineQueue.push(payload);
         updateQueueLabel();
         showBanner("Welcome to " + label + " (saved offline)", false);
