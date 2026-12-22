@@ -703,25 +703,26 @@ function fetchTeacherMonitorData(successCallback, errorCallback) {
 
 
     
-    function loadData() {
-      if (navigator.onLine && offlineQueue.length && typeof google !== "undefined" && google.script && google.script.run) {
-        var copy = offlineQueue.splice(0, offlineQueue.length);
-        updateQueueLabel();
-        for (var i = 0; i < copy.length; i++) {
-          copy[i].notes = "Offline sync";
-          google.script.run.processQRScan(copy[i]);
-        }
+
+function loadData() {
+  setDiag("Connecting to Google Sheets...");
+
+  fetchTeacherMonitorData(
+    function(data) {
+      if (data && data.success === false) {
+        setDiag("Sync error: " + (data.error || "Unknown error"));
+        return;
       }
-      if (typeof google !== "undefined" && google.script && google.script.run) {
-        setDiag("Syncing...");
-        google.script.run
-          .withFailureHandler(function(e) { setDiag("Sync error: " + (e && e.message ? e.message : e)); })
-          .withSuccessHandler(applyData)
-          .getAppData(DEFAULT_CLASSES);
-      } else {
-        applyData({ date: "Preview", classrooms: DEFAULT_CLASSES, teachers: [], rooms: {} });
-      }
+
+      applyData(data);
+      setDiag("Connected to Google Sheets successfully.");
+    },
+    function(error) {
+      setDiag("Sync error: " + error);
     }
+  );
+}
+
 
     for (var k = 0; k < VIEWS.length; k++) {
       (function(v) {
