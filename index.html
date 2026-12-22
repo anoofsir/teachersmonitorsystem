@@ -701,7 +701,34 @@ function fetchTeacherMonitorData(successCallback, errorCallback) {
   document.body.appendChild(script);
 }
 
+function sendTeacherMonitorScan(payload, successCallback, errorCallback) {
+  var callbackName = "tmScanCallback_" + Date.now();
+  var script = document.createElement("script");
 
+  window[callbackName] = function(data) {
+    delete window[callbackName];
+    script.remove();
+    successCallback(data);
+  };
+
+  script.onerror = function() {
+    delete window[callbackName];
+    script.remove();
+    if (errorCallback) {
+      errorCallback("Unable to send classroom scan.");
+    }
+  };
+
+  var params = new URLSearchParams({
+    api: "1",
+    action: "processQRScan",
+    payload: JSON.stringify(payload),
+    callback: callbackName
+  });
+
+  script.src = API_URL + "?" + params.toString();
+  document.body.appendChild(script);
+}
     
 
 function loadData() {
