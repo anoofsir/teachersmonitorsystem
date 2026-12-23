@@ -8,7 +8,7 @@
   <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
   <style>
     body { margin: 0; font-family: Arial, sans-serif; background: #f6f4ef; color: #18181b; }
-    .app { max-width: 960px; margin: 0 auto; padding: 14px; }
+    .app { max-width: 720px; margin: 0 auto; padding: 14px; }
     .navbar { display: flex; gap: 6px; background: #fff; padding: 6px; border-radius: 12px; border: 1px solid #e5e0d8; position: sticky; top: 8px; z-index: 20; }
     .navbar button { flex: 1; border: 0; background: transparent; padding: 12px 6px; border-radius: 8px; font-weight: 700; color: #6b7280; cursor: pointer; }
     .navbar button.active { background: #7f1d24; color: #fff; }
@@ -20,43 +20,16 @@
     input, select, textarea { width: 100%; padding: 10px; border: 1px solid #d6d0c4; border-radius: 8px; font-size: 14px; box-sizing: border-box; margin-bottom: 8px; }
     .btn { background: #7f1d24; color: #fff; border: 0; border-radius: 8px; padding: 10px 14px; font-weight: 700; cursor: pointer; }
     .btn.sec { background: #e7e2d8; color: #18181b; }
+    .item { background: #fff; border: 1px solid #e5e0d8; border-radius: 10px; padding: 12px; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; }
     .badge { padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; color: #fff; background: #b91c1c; }
     .badge.PRESENT { background: #15803d; }
     .badge.ABSENT { background: #b91c1c; }
-
-    /* 4-column grid matching Monitor tab */
-    .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
-    @media (max-width: 640px) { .grid { grid-template-columns: repeat(2, 1fr); } }
-
-    .tile {
-      border: 0;
-      border-radius: 10px;
-      padding: 13px 8px;
-      color: #fff;
-      font-weight: 700;
-      cursor: pointer;
-      text-align: center;
-      background: #b91c1c;
-      min-height: 76px;
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
-      align-items: center;
-      gap: 4px;
-    }
+    .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    @media (max-width: 520px) { .grid { grid-template-columns: repeat(2, 1fr); } }
+    .tile { border: 0; border-radius: 10px; padding: 12px 8px; color: #fff; font-weight: 700; cursor: pointer; text-align: center; background: #b91c1c; }
     .tile.occ { background: #15803d; }
-    .tile .status-pill {
-      font-size: 11px;
-      font-weight: 700;
-      background: rgba(0, 0, 0, 0.22);
-      padding: 2px 8px;
-      border-radius: 999px;
-      letter-spacing: 0.02em;
-    }
-    .tile small { display: block; font-weight: 500; font-size: 11px; opacity: 0.92; }
-
-    .qr-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
-    @media (max-width: 640px) { .qr-grid { grid-template-columns: repeat(2, 1fr); } }
+    .tile small { display: block; font-weight: 500; font-size: 11px; margin-top: 3px; }
+    .qr-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
     .qr-card { border: 1px solid #e5e0d8; border-radius: 10px; padding: 10px; text-align: center; background: #fff; }
     .banner { display: none; padding: 12px; border-radius: 10px; background: #dcfce7; color: #14532d; font-weight: 700; margin-top: 8px; }
     .banner.out { background: #fef3c7; color: #78350f; }
@@ -94,7 +67,7 @@
         <input type="text" id="teacherSearch" placeholder="Search teacher, subject, or grade">
         <div id="uploadStatus" style="font-size:12px;color:#15803d;font-weight:700;"></div>
       </div>
-      <div class="grid" id="teachersList"></div>
+      <div id="teachersList"></div>
     </div>
 
     <!-- QR Scan -->
@@ -132,15 +105,15 @@
           <h3 style="margin:0;">Classrooms</h3>
           <div class="row" style="margin:0;">
             <select id="classroomFilter" style="width:auto;margin:0;">
-              <option value="ALL">All (Occupied / Not Occupied)</option>
+              <option value="ALL">All (Occupied / Vacant)</option>
               <option value="OCCUPIED">Occupied Only</option>
-              <option value="VACANT">Not Occupied Only</option>
+              <option value="VACANT">Vacant Only</option>
             </select>
             <button type="button" class="btn sec" id="btnPrint">Print QR Sheet</button>
           </div>
         </div>
       </div>
-      <div class="grid" id="classroomsList" style="margin-bottom:10px;"></div>
+      <div id="classroomsList"></div>
       <div class="card">
         <h4 style="margin:0 0 8px;">QR Codes</h4>
         <div class="qr-grid" id="qrGrid"></div>
@@ -191,6 +164,11 @@
       setDiag("JS Error: " + msg + " (line " + line + ")");
     };
 
+const API_URL = "https://script.google.com/macros/s/AKfycbwnq0410y8qF81KuFpnNpJYhmpfRbfyvaEMiW3-jU1jEXYGwvTC7arbosX1toTddd0e/exec";
+
+
+
+    
     var DEFAULT_CLASSES = [
       "6A","6B","6C","6D","6E","6F","7A","7B","7C","7D","7E","7F",
       "8A","8B","8C","8D","8E","9A","9B","9C","9D","9E",
@@ -213,59 +191,157 @@
       return String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
     }
 
-    async function stopCamera() {
-      var reader = document.getElementById("qr-reader");
-      if (camScanner) {
-        try {
-          await camScanner.stop();
-          camScanner.clear();
-        } catch (err) {
-          console.log("Camera stop:", err);
-        }
-        camScanner = null;
-      }
-      if (reader) {
-        reader.style.display = "none";
-      }
+async function stopCamera() {
+  var reader = document.getElementById("qr-reader");
+
+  if (camScanner) {
+    try {
+      await camScanner.stop();
+      camScanner.clear();
+    } catch (err) {
+      console.log("Camera stop:", err);
     }
 
-    async function startCamera() {
-      var reader = document.getElementById("qr-reader");
-      if (!window.isSecureContext) {
-        showBanner("Camera requires a secure HTTPS connection.", true);
-        return;
-      }
-      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-        showBanner("Camera API is unavailable in this browser.", true);
-        return;
-      }
-      if (typeof Html5Qrcode === "undefined") {
-        showBanner("QR scanning library failed to load.", true);
-        return;
-      }
+    camScanner = null;
+  }
 
-      await stopCamera();
-      reader.style.display = "block";
-      showBanner("Requesting camera permission...", false);
+  if (reader) {
+    reader.style.display = "none";
+  }
+}
 
-      try {
-        camScanner = new Html5Qrcode("qr-reader");
-        await camScanner.start(
-          { facingMode: "environment" },
-          { fps: 10, qrbox: { width: 220, height: 220 } },
-          function(decodedText) {
-            document.getElementById("scanCode").value = decodedText;
-            stopCamera().then(function() { submitScan(); });
-          },
-          function() {}
-        );
-        showBanner("Camera started. Point it at a classroom QR code.", false);
-      } catch (err) {
-        console.error("Camera error:", err);
-        await stopCamera();
-        showBanner("Camera error: " + (err.message || err), true);
-      }
+async function startCamera() {
+  var reader = document.getElementById("qr-reader");
+
+  if (!window.isSecureContext) {
+    showBanner("Camera requires a secure HTTPS connection.", true);
+    return;
+  }
+
+  if (!navigator.mediaDevices ||
+      !navigator.mediaDevices.getUserMedia) {
+    showBanner("Camera API is unavailable in this browser.", true);
+    return;
+  }
+
+  if (typeof Html5Qrcode === "undefined") {
+    showBanner("QR scanning library failed to load.", true);
+    return;
+  }
+
+  await stopCamera();
+
+  reader.style.display = "block";
+  showBanner("Requesting camera permission...", false);
+
+  try {
+    camScanner = new Html5Qrcode("qr-reader");
+
+    await camScanner.start(
+      { facingMode: "user" },
+      {
+        fps: 10,
+        qrbox: { width: 220, height: 220 }
+      },
+      function(decodedText) {
+        document.getElementById("scanCode").value = decodedText;
+        stopCamera().then(function() {
+          submitScan();
+        });
+      },
+      function() {}
+    );
+
+    showBanner("Camera started. Point it at a classroom QR code.", false);
+
+  } catch (err) {
+    console.error("Camera error:", err);
+
+    await stopCamera();
+
+    showBanner(
+      "Camera error: " + (err.message || err),
+      true
+    );
+  }
+}
+
+
+async function stopCamera() {
+  var reader = document.getElementById("qr-reader");
+
+  if (camScanner) {
+    try {
+      await camScanner.stop();
+      camScanner.clear();
+    } catch (err) {
+      console.log("Camera stop:", err);
     }
+
+    camScanner = null;
+  }
+
+  if (reader) {
+    reader.style.display = "none";
+  }
+}
+
+async function startCamera() {
+  var reader = document.getElementById("qr-reader");
+
+  if (!window.isSecureContext) {
+    showBanner("Camera requires a secure HTTPS connection.", true);
+    return;
+  }
+
+  if (!navigator.mediaDevices ||
+      !navigator.mediaDevices.getUserMedia) {
+    showBanner("Camera API is unavailable in this browser.", true);
+    return;
+  }
+
+  if (typeof Html5Qrcode === "undefined") {
+    showBanner("QR scanning library failed to load.", true);
+    return;
+  }
+
+  await stopCamera();
+
+  reader.style.display = "block";
+  showBanner("Requesting camera permission...", false);
+
+  try {
+    camScanner = new Html5Qrcode("qr-reader");
+
+    await camScanner.start(
+      { facingMode: "environment" },
+      {
+        fps: 10,
+        qrbox: { width: 220, height: 220 }
+      },
+      function(decodedText) {
+        document.getElementById("scanCode").value = decodedText;
+        stopCamera().then(function() {
+          submitScan();
+        });
+      },
+      function() {}
+    );
+
+    showBanner("Camera started. Point it at a classroom QR code.", false);
+
+  } catch (err) {
+    console.error("Camera error:", err);
+
+    await stopCamera();
+
+    showBanner(
+      "Camera error: " + (err.message || err),
+      true
+    );
+  }
+}
+
 
     function switchView(view) {
       if (view !== "qrscan") stopCamera();
@@ -303,14 +379,9 @@
         if (q && hay.indexOf(q) === -1) continue;
         var st = (t.attendance || "ABSENT").toUpperCase();
         if (st !== "PRESENT") st = "ABSENT";
-        var isPresent = st === "PRESENT";
-        html +=
-          '<div class="tile' + (isPresent ? ' occ' : '') + '">' +
-            '<div>' + esc(t.name) + '</div>' +
-            '<span class="status-pill">' + esc(st) + '</span>' +
-          '</div>';
+        html += '<div class="item"><div><b>' + esc(t.name) + '</b><div style="font-size:12px;color:#6b7280;">Subjects: ' + esc(t.subjects || "-") + ' | Classes: ' + esc(t.classes || "-") + '</div></div><span class="badge ' + esc(st) + '">' + esc(st) + '</span></div>';
       }
-      box.innerHTML = html || '<div class="card" style="grid-column:1/-1;color:#6b7280;">No teachers in sheet.</div>';
+      box.innerHTML = html || '<div class="card" style="color:#6b7280;">No teachers in sheet.</div>';
     }
 
     function handleExcelUpload(file) {
@@ -415,18 +486,12 @@
         if (filter === "OCCUPIED" && !isOcc) continue;
         if (filter === "VACANT" && isOcc) continue;
 
-        var statusLabel = isOcc ? "OCCUPIED" : "NOT OCCUPIED";
-        var info = isOcc ? (r.occupants[0].teacher + " · IN " + fmtTime(r.occupants[0])) : "Empty";
-        lHtml +=
-          '<div class="tile' + (isOcc ? ' occ' : '') + '">' +
-            '<div>' + esc(cls) + '</div>' +
-            '<span class="status-pill">' + statusLabel + '</span>' +
-            '<small>' + esc(info) + '</small>' +
-          '</div>';
+        var info = isOcc ? (r.occupants[0].teacher + " · IN " + fmtTime(r.occupants[0])) : "Vacant";
+        lHtml += '<div class="item"><div><b>' + esc(cls) + '</b><div style="font-size:12px;color:#6b7280;">' + esc(info) + '</div></div><span class="badge ' + (isOcc ? "PRESENT" : "ABSENT") + '">' + esc(r.status) + '</span></div>';
         qHtml += '<div class="qr-card"><b>' + esc(cls) + '</b><div><img width="110" height="110" src="https://api.qrserver.com/v1/create-qr-code/?size=120x120&data=' + encodeURIComponent("CLASS:" + cls) + '"></div><small>CLASS:' + esc(cls) + '</small></div>';
       }
 
-      list.innerHTML = lHtml || '<div class="card" style="grid-column:1/-1;color:#6b7280;">No classrooms match this filter.</div>';
+      list.innerHTML = lHtml || '<div class="card" style="color:#6b7280;">No classrooms match this filter.</div>';
       qrGrid.innerHTML = qHtml;
     }
 
@@ -511,29 +576,36 @@
       var payload = { className: cls, teacher: teacher, subject: subject, date: state.date, clientTs: new Date().toISOString(), defaultClasses: DEFAULT_CLASSES };
       var label = /^\d/.test(cls) ? "Grade " + cls : cls;
 
-      if (!navigator.onLine || typeof google === "undefined" || !google.script || !google.script.run) {
-        offlineQueue.push(payload);
-        updateQueueLabel();
-        showBanner("Welcome to " + label + " (saved offline)", false);
-        return;
-      }
-      google.script.run
-        .withFailureHandler(function() {
-          offlineQueue.push(payload);
-          updateQueueLabel();
-          showBanner("Saved offline for " + label, true);
-        })
-        .withSuccessHandler(function(res) {
-          showBanner(res.message + (res.subMessage ? " - " + res.subMessage : ""), res.action === "OUT");
-          state.rooms = res.rooms || state.rooms;
-          state.dayStats = res.dayStats || state.dayStats;
-          document.getElementById("scanCode").value = "";
-          document.getElementById("quickClassSelect").value = "";
-          renderMonitor();
-          renderClassrooms();
-          inspectRoom(cls);
-        })
-        .processQRScan(payload);
+      
+      sendTeacherMonitorScan(
+  payload,
+  function(res) {
+    if (res && res.success === false) {
+      showBanner("Scan error: " + (res.error || "Unknown error"), true);
+      return;
+    }
+
+    showBanner(
+      res.message + (res.subMessage ? " - " + res.subMessage : ""),
+      res.action === "OUT"
+    );
+
+    state.rooms = res.rooms || state.rooms;
+    state.dayStats = res.dayStats || state.dayStats;
+
+    document.getElementById("scanCode").value = "";
+    document.getElementById("quickClassSelect").value = "";
+
+    renderMonitor();
+    renderClassrooms();
+    inspectRoom(cls);
+  },
+  function(error) {
+    offlineQueue.push(payload);
+    updateQueueLabel();
+    showBanner("Saved offline for " + label + ": " + error, true);
+  }
+);
     }
 
     function decodeQrFromSource(source) {
@@ -606,25 +678,85 @@
       setDiag("Synced " + state.date);
     }
 
-    function loadData() {
-      if (navigator.onLine && offlineQueue.length && typeof google !== "undefined" && google.script && google.script.run) {
-        var copy = offlineQueue.splice(0, offlineQueue.length);
-        updateQueueLabel();
-        for (var i = 0; i < copy.length; i++) {
-          copy[i].notes = "Offline sync";
-          google.script.run.processQRScan(copy[i]);
-        }
-      }
-      if (typeof google !== "undefined" && google.script && google.script.run) {
-        setDiag("Syncing...");
-        google.script.run
-          .withFailureHandler(function(e) { setDiag("Sync error: " + (e && e.message ? e.message : e)); })
-          .withSuccessHandler(applyData)
-          .getAppData(DEFAULT_CLASSES);
-      } else {
-        applyData({ date: "Preview", classrooms: DEFAULT_CLASSES, teachers: [], rooms: {} });
-      }
+
+function fetchTeacherMonitorData(successCallback, errorCallback) {
+  var callbackName = "tmCallback_" + Date.now();
+  var script = document.createElement("script");
+
+  window[callbackName] = function(data) {
+    delete window[callbackName];
+    script.remove();
+    successCallback(data);
+  };
+
+  script.onerror = function() {
+    delete window[callbackName];
+    script.remove();
+    if (errorCallback) {
+      errorCallback("Unable to connect to Google Sheets.");
     }
+  };
+
+  var params = new URLSearchParams({
+    api: "1",
+    action: "getAppData",
+    defaultClasses: JSON.stringify(DEFAULT_CLASSES),
+    callback: callbackName
+  });
+
+  script.src = API_URL + "?" + params.toString();
+  document.body.appendChild(script);
+}
+
+function sendTeacherMonitorScan(payload, successCallback, errorCallback) {
+  var callbackName = "tmScanCallback_" + Date.now();
+  var script = document.createElement("script");
+
+  window[callbackName] = function(data) {
+    delete window[callbackName];
+    script.remove();
+    successCallback(data);
+  };
+
+  script.onerror = function() {
+    delete window[callbackName];
+    script.remove();
+    if (errorCallback) {
+      errorCallback("Unable to send classroom scan.");
+    }
+  };
+
+  var params = new URLSearchParams({
+    api: "1",
+    action: "processQRScan",
+    payload: JSON.stringify(payload),
+    callback: callbackName
+  });
+
+  script.src = API_URL + "?" + params.toString();
+  document.body.appendChild(script);
+}
+    
+
+function loadData() {
+  setDiag("Connecting to Google Sheets...");
+
+  fetchTeacherMonitorData(
+    function(data) {
+      if (data && data.success === false) {
+        setDiag("Sync error: " + (data.error || "Unknown error"));
+        return;
+      }
+
+      applyData(data);
+      setDiag("Connected to Google Sheets successfully.");
+    },
+    function(error) {
+      setDiag("Sync error: " + error);
+    }
+  );
+}
+
 
     for (var k = 0; k < VIEWS.length; k++) {
       (function(v) {
@@ -671,4 +803,25 @@
       }
       var pT = 0, aT = 0;
       for (var j = 0; j < state.teachers.length; j++) {
-        if (state.teachers[j].attendance
+        if (state.teachers[j].attendance === "PRESENT") pT++;
+        else aT++;
+      }
+      google.script.run
+        .withSuccessHandler(function(res) { alert(res.message); })
+        .saveDaySummary({
+          date: state.date,
+          occupiedCount: occ,
+          vacantCount: state.classrooms.length - occ,
+          presentTeachers: pT,
+          absentTeachers: aT,
+          summary: document.getElementById("summaryBox").value
+        });
+    });
+
+    populateQuickClasses();
+    renderClassrooms();
+    renderMonitor();
+    loadData();
+  </script>
+</body>
+</html>
