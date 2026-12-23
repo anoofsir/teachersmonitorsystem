@@ -416,30 +416,24 @@ async function startCamera() {
             return;
           }
 
-          
+          if (typeof google === "undefined" || !google.script || !google.script.run) {
+            document.getElementById("uploadStatus").textContent = "Preview mode: parsed " + entries.length + " rows.";
+            return;
+          }
 
-        document.getElementById("uploadStatus").textContent =
-  "Uploading " + entries.length + " rows...";
-
-sendTeacherMonitorBulkUpload(
-  { date: sheetDate, entries: entries },
-  function(res) {
-    if (res && res.success === false) {
-      document.getElementById("uploadStatus").textContent =
-        "Upload error: " + (res.error || "Unknown error");
-      return;
-    }
-
-    document.getElementById("uploadStatus").textContent =
-      res.message || "Uploaded successfully.";
-
-   loadData();
-  },
-  function(error) {
-    document.getElementById("uploadStatus").textContent =
-      "Upload error: " + error;
-  }
-);
+          document.getElementById("uploadStatus").textContent = "Uploading " + entries.length + " rows...";
+          google.script.run
+            .withFailureHandler(function(err) {
+              document.getElementById("uploadStatus").textContent = "Upload error: " + (err && err.message ? err.message : err);
+            })
+            .withSuccessHandler(function(res) {
+              document.getElementById("uploadStatus").textContent = res.message || "Uploaded.";
+              if (res.teachers) state.teachers = res.teachers;
+              renderTeachers();
+              populateTeachersSelect();
+              renderMonitor();
+            })
+            .bulkUploadAttendance({ date: sheetDate, entries: entries });
         } catch (err) {
           document.getElementById("uploadStatus").textContent = "Could not read Excel file: " + err.message;
         }
@@ -714,8 +708,8 @@ function fetchTeacherMonitorData(successCallback, errorCallback) {
   document.body.appendChild(script);
 }
 
-function sendTeacherMonitorBulkUpload(payload, successCallback, errorCallback) {
-  var callbackName = "tmBulkCallback_" + Date.now();
+function sendTeacherMonitorScan(payload, successCallback, errorCallback) {
+  var callbackName = "tmScanCallback_" + Date.now();
   var script = document.createElement("script");
 
   window[callbackName] = function(data) {
@@ -728,13 +722,13 @@ function sendTeacherMonitorBulkUpload(payload, successCallback, errorCallback) {
     delete window[callbackName];
     script.remove();
     if (errorCallback) {
-      errorCallback("Unable to upload attendance to Google Sheets.");
+      errorCallback("Unable to send classroom scan.");
     }
   };
 
   var params = new URLSearchParams({
     api: "1",
-    action: "bulkUploadAttendance",
+    action: "processQRScan",
     payload: JSON.stringify(payload),
     callback: callbackName
   });
@@ -742,6 +736,7 @@ function sendTeacherMonitorBulkUpload(payload, successCallback, errorCallback) {
   script.src = API_URL + "?" + params.toString();
   document.body.appendChild(script);
 }
+    
 
 function loadData() {
   setDiag("Connecting to Google Sheets...");
