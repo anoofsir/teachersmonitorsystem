@@ -416,24 +416,34 @@ async function startCamera() {
             return;
           }
 
-          if (typeof google === "undefined" || !google.script || !google.script.run) {
-            document.getElementById("uploadStatus").textContent = "Preview mode: parsed " + entries.length + " rows.";
-            return;
-          }
+          
 
-          document.getElementById("uploadStatus").textContent = "Uploading " + entries.length + " rows...";
-          google.script.run
-            .withFailureHandler(function(err) {
-              document.getElementById("uploadStatus").textContent = "Upload error: " + (err && err.message ? err.message : err);
-            })
-            .withSuccessHandler(function(res) {
-              document.getElementById("uploadStatus").textContent = res.message || "Uploaded.";
-              if (res.teachers) state.teachers = res.teachers;
-              renderTeachers();
-              populateTeachersSelect();
-              renderMonitor();
-            })
-            .bulkUploadAttendance({ date: sheetDate, entries: entries });
+        document.getElementById("uploadStatus").textContent =
+  "Uploading " + entries.length + " rows...";
+
+sendTeacherMonitorBulkUpload(
+  { date: sheetDate, entries: entries },
+  function(res) {
+    if (res && res.success === false) {
+      document.getElementById("uploadStatus").textContent =
+        "Upload error: " + (res.error || "Unknown error");
+      return;
+    }
+
+    document.getElementById("uploadStatus").textContent =
+      res.message || "Uploaded successfully.";
+
+    if (res.teachers) state.teachers = res.teachers;
+
+    renderTeachers();
+    populateTeachersSelect();
+    renderMonitor();
+  },
+  function(error) {
+    document.getElementById("uploadStatus").textContent =
+      "Upload error: " + error;
+  }
+);
         } catch (err) {
           document.getElementById("uploadStatus").textContent = "Could not read Excel file: " + err.message;
         }
