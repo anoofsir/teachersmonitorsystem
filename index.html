@@ -39,155 +39,248 @@
     #qr-reader { width: 100%; min-height: 220px; background: #111; border-radius: 10px; overflow: hidden; margin-bottom: 8px; display: none; }
 
 
-/* ===== LARGER DESKTOP AND MOBILE INTERFACE ===== */
 
+/* =========================================
+   LARGE INTERFACE - DESKTOP AND MOBILE
+   ========================================= */
+
+/* Main layout */
 .app {
-  max-width: 1100px;
-  padding: 20px;
+  width: 100%;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 22px;
+  box-sizing: border-box;
 }
 
 body {
-  font-size: 17px;
-}
-
-.navbar button {
-  font-size: 16px;
-  padding: 16px 10px;
-}
-
-.diag {
-  font-size: 14px;
-}
-
-.card {
-  padding: 20px;
-  margin-bottom: 14px;
-}
-
-input, select, textarea {
-  font-size: 17px;
-  padding: 14px;
-  min-height: 50px;
-}
-
-.btn {
-  font-size: 16px;
-  padding: 14px 18px;
-  min-height: 50px;
-}
-
-.item {
-  padding: 17px;
-  margin-bottom: 10px;
-}
-
-.item b {
-  font-size: 19px;
-}
-
-.item div {
-  font-size: 14px !important;
-  line-height: 1.5;
-}
-
-.badge {
-  font-size: 15px;
-  padding: 8px 13px;
-}
-
-.grid {
-  gap: 12px;
-}
-
-.tile {
-  padding: 18px 10px;
-  font-size: 19px;
-  min-height: 100px;
-}
-
-.tile small {
-  font-size: 14px;
-}
-
-.qr-card {
-  padding: 14px;
-}
-
-.qr-card b {
   font-size: 18px;
 }
 
-.note {
-  font-size: 14px;
-  line-height: 1.5;
+/* Navigation */
+.navbar button {
+  font-size: 18px;
+  padding: 18px 12px;
+  min-height: 58px;
 }
 
-/* ===== MOBILE ADJUSTMENTS ===== */
+/* Headings */
+h3 {
+  font-size: 25px;
+}
+
+h4 {
+  font-size: 21px;
+}
+
+/* Cards */
+.card {
+  padding: 22px;
+  margin-bottom: 16px;
+}
+
+/* Inputs */
+input, select, textarea {
+  font-size: 19px;
+  padding: 16px;
+  min-height: 56px;
+}
+
+/* Buttons */
+.btn {
+  font-size: 18px;
+  padding: 16px 20px;
+  min-height: 56px;
+}
+
+/* Teacher and classroom lists */
+.item {
+  padding: 20px;
+  margin-bottom: 12px;
+  gap: 12px;
+}
+
+.item b {
+  font-size: 22px;
+}
+
+.item > div {
+  font-size: 17px !important;
+  line-height: 1.6;
+}
+
+/* Attendance badges */
+.badge {
+  font-size: 17px;
+  padding: 10px 16px;
+}
+
+/* Monitor tiles */
+.grid {
+  gap: 14px;
+}
+
+.tile {
+  font-size: 22px;
+  min-height: 125px;
+  padding: 22px 12px;
+}
+
+.tile small {
+  font-size: 17px;
+  margin-top: 7px;
+}
+
+/* QR cards */
+.qr-card {
+  padding: 18px;
+}
+
+.qr-card b {
+  font-size: 21px;
+}
+
+.qr-card small {
+  font-size: 15px;
+}
+
+/* Notes and messages */
+.note {
+  font-size: 16px;
+  line-height: 1.6;
+}
+
+.diag {
+  font-size: 15px;
+}
+
+.banner {
+  font-size: 18px;
+  line-height: 1.6;
+}
+
+#detailBody {
+  font-size: 17px !important;
+  line-height: 1.7;
+}
+
+#uploadStatus {
+  font-size: 15px !important;
+}
+
+/* =========================================
+   MOBILE SCREEN
+   ========================================= */
 
 @media (max-width: 600px) {
 
   .app {
-    width: 100%;
+    max-width: 100%;
     padding: 8px;
   }
 
+  /* Navigation */
   .navbar {
     gap: 3px;
     padding: 4px;
+    top: 3px;
   }
 
   .navbar button {
-    font-size: 13px;
-    padding: 14px 2px;
-    min-height: 50px;
+    font-size: 15px;
+    padding: 16px 2px;
+    min-height: 58px;
   }
 
+  /* Headings */
+  h3 {
+    font-size: 23px;
+  }
+
+  h4 {
+    font-size: 20px;
+  }
+
+  /* Cards */
   .card {
-    padding: 13px;
+    padding: 15px;
+    margin-bottom: 13px;
   }
 
+  /* Inputs */
+  input, select, textarea {
+    font-size: 18px;
+    padding: 15px;
+    min-height: 54px;
+  }
+
+  /* Buttons */
+  .btn {
+    font-size: 17px;
+    padding: 15px 12px;
+    min-height: 54px;
+  }
+
+  /* Rows */
   .row {
-    gap: 8px;
+    gap: 9px;
   }
 
-  .row .btn {
-    flex: 1 1 auto;
-  }
-
+  /* Teacher and classroom lists */
   .item {
-    padding: 15px 10px;
-    gap: 8px;
+    padding: 18px 12px;
+    margin-bottom: 11px;
+    gap: 10px;
   }
 
   .item b {
-    font-size: 18px;
+    font-size: 21px;
   }
 
-  .item div {
-    font-size: 14px !important;
+  .item > div {
+    font-size: 16px !important;
+    line-height: 1.6;
   }
 
+  /* Attendance badges */
   .badge {
-    font-size: 14px;
-    padding: 8px 10px;
+    font-size: 15px;
+    padding: 10px 11px;
   }
 
+  /* Monitor */
   .grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 11px;
   }
 
   .tile {
-    font-size: 17px;
-    min-height: 95px;
+    font-size: 20px;
+    min-height: 115px;
+    padding: 17px 7px;
     overflow-wrap: anywhere;
   }
 
   .tile small {
-    font-size: 13px;
+    font-size: 15px;
   }
 
+  /* QR codes */
   .qr-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .qr-card {
+    padding: 12px 5px;
+  }
+
+  .qr-card b {
+    font-size: 19px;
+  }
+
+  .qr-card small {
+    font-size: 14px;
   }
 
   .qr-card img {
@@ -196,13 +289,29 @@ input, select, textarea {
     height: auto;
   }
 
-  #qr-reader {
-    min-height: 280px;
+  /* Notes and messages */
+  .note {
+    font-size: 15px;
   }
+
+  .diag {
+    font-size: 14px;
+  }
+
+  .banner {
+    font-size: 17px;
+  }
+
+  #detailBody {
+    font-size: 16px !important;
+  }
+
+  /* Camera */
+  #qr-reader {
+    min-height: 300px;
+  }
+
 }
-
-
-
 
 
     
