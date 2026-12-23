@@ -433,11 +433,7 @@ sendTeacherMonitorBulkUpload(
     document.getElementById("uploadStatus").textContent =
       res.message || "Uploaded successfully.";
 
-    if (res.teachers) state.teachers = res.teachers;
-
-    renderTeachers();
-    populateTeachersSelect();
-    renderMonitor();
+   loadData();
   },
   function(error) {
     document.getElementById("uploadStatus").textContent =
