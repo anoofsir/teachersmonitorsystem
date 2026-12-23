@@ -39,149 +39,113 @@
     #qr-reader { width: 100%; min-height: 220px; background: #111; border-radius: 10px; overflow: hidden; margin-bottom: 8px; display: none; }
 
 
-/* =================================
-   MOBILE-FRIENDLY DESIGN
-   ================================= */
+/* ===== LARGER DESKTOP AND MOBILE INTERFACE ===== */
+
+.app {
+  max-width: 1100px;
+  padding: 20px;
+}
+
+body {
+  font-size: 17px;
+}
+
+.navbar button {
+  font-size: 16px;
+  padding: 16px 10px;
+}
+
+.diag {
+  font-size: 14px;
+}
+
+.card {
+  padding: 20px;
+  margin-bottom: 14px;
+}
+
+input, select, textarea {
+  font-size: 17px;
+  padding: 14px;
+  min-height: 50px;
+}
+
+.btn {
+  font-size: 16px;
+  padding: 14px 18px;
+  min-height: 50px;
+}
+
+.item {
+  padding: 17px;
+  margin-bottom: 10px;
+}
+
+.item b {
+  font-size: 19px;
+}
+
+.item div {
+  font-size: 14px !important;
+  line-height: 1.5;
+}
+
+.badge {
+  font-size: 15px;
+  padding: 8px 13px;
+}
+
+.grid {
+  gap: 12px;
+}
+
+.tile {
+  padding: 18px 10px;
+  font-size: 19px;
+  min-height: 100px;
+}
+
+.tile small {
+  font-size: 14px;
+}
+
+.qr-card {
+  padding: 14px;
+}
+
+.qr-card b {
+  font-size: 18px;
+}
+
+.note {
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+/* ===== MOBILE ADJUSTMENTS ===== */
 
 @media (max-width: 600px) {
 
   .app {
     width: 100%;
-    max-width: 100%;
-    padding: 10px;
-    box-sizing: border-box;
+    padding: 8px;
   }
 
-  /* Navigation */
   .navbar {
-    gap: 4px;
-    padding: 5px;
-    top: 4px;
-    border-radius: 10px;
+    gap: 3px;
+    padding: 4px;
   }
 
   .navbar button {
-    padding: 15px 3px;
-    font-size: 14px;
+    font-size: 13px;
+    padding: 14px 2px;
     min-height: 50px;
   }
 
-  /* General headings */
-  h3 {
-    font-size: 21px;
-  }
-
-  h4 {
-    font-size: 19px;
-  }
-
-  /* Cards */
   .card {
-    padding: 15px;
-    margin-bottom: 12px;
-  }
-
-  /* Input fields */
-  input, select, textarea {
-    font-size: 17px;
     padding: 13px;
-    min-height: 48px;
   }
 
-  /* Buttons */
-  .btn {
-    font-size: 16px;
-    padding: 14px 16px;
-    min-height: 48px;
-  }
-
-  /* Teacher and classroom lists */
-  .item {
-    padding: 16px 12px;
-    margin-bottom: 10px;
-    gap: 10px;
-  }
-
-  .item b {
-    font-size: 18px;
-  }
-
-  .item div {
-    font-size: 15px !important;
-    line-height: 1.5;
-  }
-
-  /* Attendance badges */
-  .badge {
-    font-size: 14px;
-    padding: 8px 12px;
-    white-space: nowrap;
-  }
-
-  /* Classroom monitor */
-  .grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 10px;
-  }
-
-  .tile {
-    padding: 18px 8px;
-    min-height: 100px;
-    font-size: 18px;
-  }
-
-  .tile small {
-    font-size: 14px;
-    margin-top: 6px;
-    overflow-wrap: anywhere;
-  }
-
-  /* QR code cards */
-  .qr-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 10px;
-  }
-
-  .qr-card {
-    padding: 12px 5px;
-  }
-
-  .qr-card img {
-    width: 100%;
-    max-width: 130px;
-    height: auto;
-  }
-
-  .qr-card b {
-    font-size: 17px;
-  }
-
-  .qr-card small {
-    font-size: 12px;
-    overflow-wrap: anywhere;
-  }
-
-  /* Messages and notes */
-  .note {
-    font-size: 14px;
-    line-height: 1.5;
-  }
-
-  .diag {
-    font-size: 13px;
-  }
-
-  .banner {
-    font-size: 16px;
-    line-height: 1.5;
-  }
-
-  /* QR camera */
-  #qr-reader {
-    min-height: 280px;
-  }
-
-  /* Allow action buttons to wrap */
   .row {
     gap: 8px;
   }
@@ -190,7 +154,56 @@
     flex: 1 1 auto;
   }
 
+  .item {
+    padding: 15px 10px;
+    gap: 8px;
+  }
+
+  .item b {
+    font-size: 18px;
+  }
+
+  .item div {
+    font-size: 14px !important;
+  }
+
+  .badge {
+    font-size: 14px;
+    padding: 8px 10px;
+  }
+
+  .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .tile {
+    font-size: 17px;
+    min-height: 95px;
+    overflow-wrap: anywhere;
+  }
+
+  .tile small {
+    font-size: 13px;
+  }
+
+  .qr-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .qr-card img {
+    width: 100%;
+    max-width: 130px;
+    height: auto;
+  }
+
+  #qr-reader {
+    min-height: 280px;
+  }
 }
+
+
+
+
 
     
   </style>
