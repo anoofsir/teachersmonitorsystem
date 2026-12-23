@@ -37,6 +37,162 @@
     .banner.out { background: #fef3c7; color: #78350f; }
     .note { font-size: 12px; color: #6b7280; margin-bottom: 8px; }
     #qr-reader { width: 100%; min-height: 220px; background: #111; border-radius: 10px; overflow: hidden; margin-bottom: 8px; display: none; }
+
+
+/* =================================
+   MOBILE-FRIENDLY DESIGN
+   ================================= */
+
+@media (max-width: 600px) {
+
+  .app {
+    width: 100%;
+    max-width: 100%;
+    padding: 10px;
+    box-sizing: border-box;
+  }
+
+  /* Navigation */
+  .navbar {
+    gap: 4px;
+    padding: 5px;
+    top: 4px;
+    border-radius: 10px;
+  }
+
+  .navbar button {
+    padding: 15px 3px;
+    font-size: 14px;
+    min-height: 50px;
+  }
+
+  /* General headings */
+  h3 {
+    font-size: 21px;
+  }
+
+  h4 {
+    font-size: 19px;
+  }
+
+  /* Cards */
+  .card {
+    padding: 15px;
+    margin-bottom: 12px;
+  }
+
+  /* Input fields */
+  input, select, textarea {
+    font-size: 17px;
+    padding: 13px;
+    min-height: 48px;
+  }
+
+  /* Buttons */
+  .btn {
+    font-size: 16px;
+    padding: 14px 16px;
+    min-height: 48px;
+  }
+
+  /* Teacher and classroom lists */
+  .item {
+    padding: 16px 12px;
+    margin-bottom: 10px;
+    gap: 10px;
+  }
+
+  .item b {
+    font-size: 18px;
+  }
+
+  .item div {
+    font-size: 15px !important;
+    line-height: 1.5;
+  }
+
+  /* Attendance badges */
+  .badge {
+    font-size: 14px;
+    padding: 8px 12px;
+    white-space: nowrap;
+  }
+
+  /* Classroom monitor */
+  .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .tile {
+    padding: 18px 8px;
+    min-height: 100px;
+    font-size: 18px;
+  }
+
+  .tile small {
+    font-size: 14px;
+    margin-top: 6px;
+    overflow-wrap: anywhere;
+  }
+
+  /* QR code cards */
+  .qr-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .qr-card {
+    padding: 12px 5px;
+  }
+
+  .qr-card img {
+    width: 100%;
+    max-width: 130px;
+    height: auto;
+  }
+
+  .qr-card b {
+    font-size: 17px;
+  }
+
+  .qr-card small {
+    font-size: 12px;
+    overflow-wrap: anywhere;
+  }
+
+  /* Messages and notes */
+  .note {
+    font-size: 14px;
+    line-height: 1.5;
+  }
+
+  .diag {
+    font-size: 13px;
+  }
+
+  .banner {
+    font-size: 16px;
+    line-height: 1.5;
+  }
+
+  /* QR camera */
+  #qr-reader {
+    min-height: 280px;
+  }
+
+  /* Allow action buttons to wrap */
+  .row {
+    gap: 8px;
+  }
+
+  .row .btn {
+    flex: 1 1 auto;
+  }
+
+}
+
+    
   </style>
 </head>
 <body>
